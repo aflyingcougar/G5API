@@ -32,7 +32,7 @@
     "steam_ids": "admins,go,here"
   },
   "allowlist": {
-    "steam_ids": "allowed,ids,here"
+    "steam_ids": "76561198025644194,allowed,ids,here"
   },
   "super_admins": {
     "steam_ids": "super_admins,go,here"
