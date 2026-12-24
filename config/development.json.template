@@ -31,6 +31,9 @@
   "admins": {
     "steam_ids": "admins,go,here"
   },
+  "allowlist": {
+    "steam_ids": "allowed,ids,here"
+  },
   "super_admins": {
     "steam_ids": "super_admins,go,here"
   },

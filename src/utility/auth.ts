@@ -49,6 +49,10 @@ function strategyForEnvironment() {
 async function returnStrategy(identifier: any, profile: any, done: any) {
   process.nextTick(async () => {
     profile.identifier = identifier;
+    // Refuse Steam accounts that aren't on the allowlist before any user row is created.
+    if (!Utils.isSteamIdAllowed(profile.id)) {
+      return done(null, false, { message: "This Steam account is not allowed on this instance." });
+    }
     try {
       let isAdmin = 0;
       let isSuperAdmin = 0;
@@ -179,6 +183,9 @@ passport.use('local-register',
       let isAdmin, isSuperAdmin = 0;
       if (!req.body.steam_id) {
         return done(null, false, {message: "Steam ID was not provided"});
+      }
+      if (!Utils.isSteamIdAllowed(req.body.steam_id)) {
+        return done(null, false, {message: "This Steam account is not allowed on this instance."});
       }
       let curUser = await db.query(sql, [username, req.body.steam_id]);
       if (curUser.length) {
