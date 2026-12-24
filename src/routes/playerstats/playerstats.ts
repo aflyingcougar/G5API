@@ -916,7 +916,7 @@ router.put("/", Utils.ensureAuthenticated, async (req, res, next) => {
  *       500:
  *         $ref: '#/components/responses/Error'
  */
-router.delete("/", async (req, res, next) => {
+router.delete("/", Utils.ensureAuthenticated, async (req, res, next) => {
   try {
     if (req.body[0].match_id == null) {
       res.status(412).json({ message: "Required Data Not Provided" });

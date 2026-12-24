@@ -544,7 +544,7 @@ router.put("/", Utils.ensureAuthenticated, async (req, res, next) => {
  *       500:
  *         $ref: '#/components/responses/Error'
  */
-router.delete("/", async (req, res, next) => {
+router.delete("/", Utils.ensureAuthenticated, async (req, res, next) => {
   let seasonUserId: string = "SELECT user_id FROM season WHERE id = ?";
   const seasonRow: RowDataPacket[] = await db.query(seasonUserId, req.body[0].season_id);
   if (seasonRow[0] == null) {
