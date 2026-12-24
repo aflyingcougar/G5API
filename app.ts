@@ -171,7 +171,17 @@ app.get(
     req.url = req.originalUrl;
     next();
   },
-  passport.authenticate("steam", { failureRedirect: "/" }),
+  (req, res, next) => {
+    passport.authenticate("steam", (err: any, user: any, info: any) => {
+      if (err) return next(err);
+      if (!user) {
+        // Tell the front end why the login failed, as it can't see this response.
+        const loginError = info?.code ?? "login_failed";
+        return res.redirect(`${config.get("server.clientHome")}?loginError=${loginError}`);
+      }
+      req.logIn(user, next);
+    })(req, res, next);
+  },
   (req, res) => {
     if (process.env.NODE_ENV == "test") {
       res.redirect("/");

@@ -21,7 +21,9 @@ inherits(MockStrategy, OpenIDStrategy);
 MockStrategy.prototype.authenticate = function authenticate() {
 	if (this.passAuthentication) {
 		var self = this;
-		this.verify(this.user.id, this.user, function(_identifier: any, profile: any, done: any) {
+		this.verify(this.user.id, this.user, function(err: any, profile: any, info: any) {
+			if (err) return self.error(err);
+			if (!profile) return self.fail(info);
 			self.success(profile);
 		});
 	} else {

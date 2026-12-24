@@ -1,5 +1,7 @@
 import supertest from 'supertest';
+import config from 'config';
 import { hashSync } from 'bcrypt';
+import { jest } from '@jest/globals';
 import app from '../app.js';
 import { db } from '../src/services/db.js';
 import Utils from '../src/utility/utils.js';
@@ -94,6 +96,51 @@ describe('Authentication and authorization', () => {
       expect(await db.query('SELECT id FROM player_stats WHERE match_id = ?', [matchId])).toHaveLength(0);
       await supertest(app).delete('/seasons/').set(auth).send([{ season_id: seasonId }]).expect(200);
       expect(await db.query('SELECT id FROM season WHERE id = ?', [seasonId])).toHaveLength(0);
+    });
+  });
+
+  describe('Local login', () => {
+    let consoleLog;
+
+    // The /login error handler logs every refusal.
+    beforeEach(() => {
+      consoleLog = jest.spyOn(console, 'log').mockImplementation(() => {});
+    });
+
+    afterEach(() => consoleLog.mockRestore());
+
+    it('Should log in a user on the allowlist.', async () => {
+      const request = supertest.agent(app);
+      await request.post('/login').send({ username: 'allowed_user', password: PASSWORD }).expect(200);
+      const res = await request.get('/isloggedin').expect(200);
+      expect(res.body.steam_id).toBe(ALLOWED_STEAM_ID);
+      expect(consoleLog).not.toHaveBeenCalled();
+    });
+
+    it('Should refuse a user who is not on the allowlist.', async () => {
+      const res = await supertest(app).post('/login')
+        .send({ username: 'refused_user', password: PASSWORD }).expect(401);
+      expect(res.body.message).toBe('This Steam account is not allowed on this instance.');
+      expect(consoleLog).toHaveBeenCalledWith(expect.objectContaining({ name: 'AuthenticationError' }));
+    });
+
+    it('Should not reveal allowlist status when the password is wrong.', async () => {
+      const res = await supertest(app).post('/login')
+        .send({ username: 'refused_user', password: 'wrong' }).expect(401);
+      expect(res.body.message).toBe('Invalid username or password.');
+      expect(consoleLog).toHaveBeenCalledWith(expect.objectContaining({ name: 'AuthenticationError' }));
+    });
+  });
+
+  describe('Steam login', () => {
+    it('Should send a refused user to the front end with the reason.', async () => {
+      const usersBefore = await db.query('SELECT id FROM user');
+      const request = supertest.agent(app);
+      await request.get('/auth/steam/return').expect(302)
+        .expect('Location', `${config.get('server.clientHome')}?loginError=not_allowed`);
+      const res = await request.get('/isloggedin').expect(200);
+      expect(res.body).toBe(false);
+      expect(await db.query('SELECT id FROM user')).toEqual(usersBefore);
     });
   });
 });
