@@ -31,6 +31,9 @@
   "admins": {
     "steam_ids": "$ADMINS"
   },
+  "allowlist": {
+    "steam_ids": "$ALLOWEDSTEAMIDS"
+  },
   "super_admins": {
     "steam_ids": "$SUPERADMINS"
   },

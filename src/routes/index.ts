@@ -12,7 +12,7 @@ router.get("/", Utils.ensureAuthenticated, function (req, res, next) {
 });
 
 router.get("/isloggedin", function (req, res, next) {
-  if (req.user) {
+  if (req.user && Utils.isSteamIdAllowed((req.user as any).steam_id)) {
     res.json(req.user);
   } else {
     res.json(false);

@@ -168,6 +168,26 @@ static async getRatingFromSteamId(steamId: string): Promise<number | null> {
       throw err;
     }
   }
+  /** Checks a Steam64 ID against the allowlist. Admins and super admins
+   * are always allowed so a bad allowlist can't lock them out.
+   * An empty allowlist allows only admins (fails closed).
+   * @function
+   * @memberof module:utils
+   * @inner */
+  static isSteamIdAllowed(steamId?: string | number | null): boolean {
+    if (steamId == null || steamId === "") return false;
+    const read = (key: string): string[] =>
+      config.has(key)
+        ? String(config.get(key)).split(",").map((s) => s.trim()).filter(Boolean)
+        : [];
+    const allowed = new Set([
+      ...read("allowlist.steam_ids"),
+      ...read("admins.steam_ids"),
+      ...read("super_admins.steam_ids"),
+    ]);
+    return allowed.has(String(steamId));
+  }
+
   /** Ensures the user was authenticated through steam OAuth.
    * @function
    * @memberof module:utils
@@ -196,12 +216,20 @@ static async getRatingFromSteamId(steamId: string): Promise<number | null> {
             large_image: ourUser[0].large_image,
             api_key: apiKey.split(":")[1]
           };
+          if (!Utils.isSteamIdAllowed(curUser.steam_id)) {
+            res.status(403).json({ message: "This account is not allowed on this instance." });
+            return;
+          }
           req.user = curUser;
           return next();
         }
       }
     }
     if (req.isAuthenticated()) {
+      if (!Utils.isSteamIdAllowed((req.user as any)?.steam_id)) {
+        res.status(403).json({ message: "This account is not allowed on this instance." });
+        return;
+      }
       return next();
     }
     res.redirect("/auth/steam");
