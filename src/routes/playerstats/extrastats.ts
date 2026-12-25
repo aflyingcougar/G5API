@@ -743,7 +743,7 @@ import { Response } from "express-serve-static-core";
  *       500:
  *         $ref: '#/components/responses/Error'
  */
-router.delete("/", async (req, res, next) => {
+router.delete("/", Utils.ensureAuthenticated, async (req, res, next) => {
   try {
     if (req.body[0].match_id == null) {
       res.status(412).json({ message: "Required Data Not Provided" });
@@ -769,7 +769,7 @@ router.delete("/", async (req, res, next) => {
       matchRow[0].forfeit == 1 ||
       matchRow[0].mtch_end_time != null
     ) {
-      let deleteSql: string = "DELETE FROM player_stat_extras; WHERE match_id = ?";
+      let deleteSql: string = "DELETE FROM player_stat_extras WHERE match_id = ?";
       const delRows: RowDataPacket[] = await db.query(deleteSql, [
         req.body[0].match_id,
       ]);

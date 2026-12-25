@@ -23,6 +23,13 @@ passport.deserializeUser((obj: User, done) => {
   done(null, obj as any);
 });
 
+/** Failure info given to Passport when a Steam account isn't on the allowlist.
+ * @const */
+const steamIdNotAllowed = {
+  message: "This Steam account is not allowed on this instance.",
+  code: "not_allowed"
+};
+
 function strategyForEnvironment() {
   let strategy: any;
   switch (process.env.NODE_ENV) {
@@ -51,7 +58,7 @@ async function returnStrategy(identifier: any, profile: any, done: any) {
     profile.identifier = identifier;
     // Refuse Steam accounts that aren't on the allowlist before any user row is created.
     if (!Utils.isSteamIdAllowed(profile.id)) {
-      return done(null, false, { message: "This Steam account is not allowed on this instance." });
+      return done(null, false, steamIdNotAllowed);
     }
     try {
       let isAdmin = 0;
@@ -148,6 +155,9 @@ passport.use('local-login', new LocalStrategy(async (username, password, done) =
     if (curUser.length) {
       const isValidPassword = await compare(password, curUser[0].password);
       if (isValidPassword) {
+        if (!Utils.isSteamIdAllowed(curUser[0].steam_id)) {
+          return done(null, false, steamIdNotAllowed);
+        }
         return done(null, {
           steam_id: curUser[0].steam_id,
           name: curUser[0].name,
@@ -185,7 +195,7 @@ passport.use('local-register',
         return done(null, false, {message: "Steam ID was not provided"});
       }
       if (!Utils.isSteamIdAllowed(req.body.steam_id)) {
-        return done(null, false, {message: "This Steam account is not allowed on this instance."});
+        return done(null, false, steamIdNotAllowed);
       }
       let curUser = await db.query(sql, [username, req.body.steam_id]);
       if (curUser.length) {
